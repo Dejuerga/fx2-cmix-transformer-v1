@@ -18,7 +18,7 @@ jobs:
         run: |
           make -j2 cmix CC=clang++-17 'CFLAGS_DEFINES=-DSEED=923 -DUPDATE_LIMIT=3000'
           clang++-17 -O2 -std=c++17 miua_prepare_sample.cpp -o miua_prepare_sample
-      - name: Prepare fixed complete-page sample below 8 MiB
+      - name: Prepare fixed complete-page sample below 10 MiB
         run: |
           curl -L --fail \
             'https://huggingface.co/buckets/agent-collaborations/hutter-prize-main-bucket/resolve/shared_resources/enwik8_10m?download=true' \
@@ -26,7 +26,7 @@ jobs:
           python3 - <<'PY'
           with open("enwik8-10m", "rb") as f:
               raw = f.read()
-          limit = 8 * 1024 * 1024
+          limit = 10 * 1024 * 1024
           first = raw.index(b"  <page>")
           end = raw.rfind(b"  </page>", first, limit)
           if end < 0:
