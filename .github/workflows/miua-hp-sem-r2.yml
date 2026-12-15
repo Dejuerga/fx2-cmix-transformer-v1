@@ -18,12 +18,26 @@ jobs:
         run: |
           make -j2 cmix CC=clang++-17 'CFLAGS_DEFINES=-DSEED=923 -DUPDATE_LIMIT=3000'
           clang++-17 -O2 -std=c++17 miua_prepare_sample.cpp -o miua_prepare_sample
-      - name: Prepare fixed 8 MiB benchmark prefix
+      - name: Prepare fixed complete-page sample below 8 MiB
         run: |
           curl -L --fail https://mattmahoney.net/dc/enwik8.zip -o enwik8.zip
-          unzip -p enwik8.zip enwik8 | dd of=enwik8-8m bs=1M count=8 iflag=fullblock status=none
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("enwik8.zip") as z:
+              raw = z.read("enwik8")
+          limit = 8 * 1024 * 1024
+          first = raw.index(b"  <page>")
+          end = raw.rfind(b"  </page>", first, limit)
+          if end < 0:
+              raise SystemExit("no complete page in fixed sample")
+          end += len(b"  </page>")
+          sample = raw[:end] + b"\n</mediawiki>\n"
+          with open("enwik8-8m", "wb") as f:
+              f.write(sample)
+          print(len(sample), sample.count(b"  <page>"), sample.count(b"  </page>"))
+          PY
           ./miua_prepare_sample enwik8-8m enwik8-8m-leader-preprocessed
-          sha256sum enwik8-8m > hashes.txt
+          sha256sum enwik8-8m enwik8-8m-leader-preprocessed > hashes.txt
       - name: Run the published full predictor and record final probabilities
         run: |
           /usr/bin/time -v -o timing.txt env CMIX_FINAL_TRACE=final-trace.bin \
