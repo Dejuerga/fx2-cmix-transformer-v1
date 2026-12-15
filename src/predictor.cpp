@@ -224,6 +224,9 @@ Predictor::Predictor(const std::vector<bool>& vocab,
   if (!options.transformer_weights.empty() && !ppmd_only_ &&
       !transformer_probs_reader_) {
     if (vocab_size_ != 205) {
+      fprintf(stderr, "observed vocabulary bytes:");
+      for (int i = 0; i < 256; ++i) if (vocab_[i]) fprintf(stderr, " %d", i);
+      fprintf(stderr, "\n");
       Fail("the transformer was trained on the enwik9 vocabulary of 205 "
           "bytes, but this input has a vocabulary of %u bytes", vocab_size_);
     }
