@@ -814,6 +814,16 @@ bool RunCompression(bool enable_preprocess, const std::string& input_path,
     temp_in.seekg(0, std::ios::beg);
   }
 
+  // A small enwik9 prefix need not contain the rare PHDA escape marker 0x03,
+  // but the published transformer was trained with it in the sorted 205-byte
+  // vocabulary.  Opt in only for the MIUA held-out trace; the boundary check
+  // below independently verifies the resulting token indices.
+  const char* full_vocab = std::getenv("CMIX_ENWIK9_VOCAB");
+  if (!transformer_weights.empty() && full_vocab && full_vocab[0]) {
+    size_t observed = std::count(vocab.begin(), vocab.end(), true);
+    if (observed == 204 && !vocab[3]) vocab[3] = true;
+  }
+
   if (!extraction.save_ppmd_bytes.empty()) {
     SavePpmdBytes(temp_path, temp_bytes, vocab, extraction.save_ppmd_bytes);
   }
