@@ -43,7 +43,7 @@ jobs:
         run: |
           /usr/bin/time -v -o timing.txt env CMIX_FINAL_TRACE=final-trace.bin CMIX_ENWIK9_VOCAB=1 \
             ./cmix --save-ppmd-bytes ppmd-bytes.bin \
-            --transformer models/6m-q4-fp32.tch \
+            --transformer models/6m-q4-fp32.tfwc2 \
             -c dictionary/english.dic enwik8-8m-leader-preprocessed sample.cmix
           sha256sum final-trace.bin ppmd-bytes.bin sample.cmix >> hashes.txt
           wc -c final-trace.bin ppmd-bytes.bin sample.cmix >> hashes.txt
