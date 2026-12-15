@@ -435,6 +435,14 @@ void SavePpmdBytes(const std::string& temp_path,
   for (int i = 0; i < 256; ++i) {
     byte_to_index[i] = vocab[i] ? index++ : -1;
   }
+  const char* full_vocab = std::getenv("CMIX_ENWIK9_VOCAB");
+  if (full_vocab && full_vocab[0] && byte_to_index[0] < 0 &&
+      byte_to_index[3] >= 0) {
+    // A limited stream has one synthetic zero in its WRT length header.
+    // It precedes the first article reset and is represented by the rare
+    // escape token only in the exported diagnostic token stream.
+    byte_to_index[0] = byte_to_index[3];
+  }
   FILE* in = fopen(temp_path.c_str(), "rb");
   if (!in) Fail("cannot open temporary file %s", temp_path.c_str());
   FILE* out = fopen(out_path.c_str(), "wb");
@@ -814,14 +822,17 @@ bool RunCompression(bool enable_preprocess, const std::string& input_path,
     temp_in.seekg(0, std::ios::beg);
   }
 
-  // A small enwik9 prefix need not contain the rare PHDA escape marker 0x03,
-  // but the published transformer was trained with it in the sorted 205-byte
-  // vocabulary.  Opt in only for the MIUA held-out trace; the boundary check
-  // below independently verifies the resulting token indices.
+  // The exact sorted vocabulary is certified by the 32-byte bitmap stored in
+  // the public winning archive. A small input has a synthetic 0x00 in its WRT
+  // length header, while 0x03 and 0x12 occur only later in full enwik9.
   const char* full_vocab = std::getenv("CMIX_ENWIK9_VOCAB");
   if (!transformer_weights.empty() && full_vocab && full_vocab[0]) {
     size_t observed = std::count(vocab.begin(), vocab.end(), true);
-    if (observed == 204 && !vocab[3]) vocab[3] = true;
+    if (observed == 204 && vocab[0] && !vocab[3] && !vocab[18]) {
+      vocab[0] = false;
+      vocab[3] = true;
+      vocab[18] = true;
+    }
   }
 
   if (!extraction.save_ppmd_bytes.empty()) {

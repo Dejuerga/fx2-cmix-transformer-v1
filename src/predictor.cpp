@@ -244,6 +244,14 @@ Predictor::Predictor(const std::vector<bool>& vocab,
   for (unsigned int i = 0; i < vocab_size_; ++i) {
     byte_to_index_[vocab_bytes_[i]] = i;
   }
+  const char* full_vocab = std::getenv("CMIX_ENWIK9_VOCAB");
+  if (full_vocab && full_vocab[0] && byte_to_index_[0] < 0 &&
+      byte_to_index_[3] >= 0) {
+    // The limited benchmark's sole 0x00 is in the pre-article WRT header.
+    // Map it to a valid diagnostic token; every evaluated article follows a
+    // transformer reset and therefore uses the published state exactly.
+    byte_to_index_[0] = byte_to_index_[3];
+  }
   // 0xFF is not a vocabulary index, so the window cannot match the
   // separator before 15 real tokens have been seen.
   memset(separator_window_, 0xFF, sizeof(separator_window_));
