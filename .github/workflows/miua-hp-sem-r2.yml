@@ -15,18 +15,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang-17 unzip
       - name: Build unmodified predictor with passive probability trace
-        run: make -j2 cmix CC=clang++-17 'CFLAGS_DEFINES=-DSEED=923 -DUPDATE_LIMIT=3000'
+        run: |
+          make -j2 cmix CC=clang++-17 'CFLAGS_DEFINES=-DSEED=923 -DUPDATE_LIMIT=3000'
+          clang++-17 -O2 -std=c++17 miua_prepare_sample.cpp -o miua_prepare_sample
       - name: Prepare fixed 8 MiB benchmark prefix
         run: |
           curl -L --fail https://mattmahoney.net/dc/enwik8.zip -o enwik8.zip
           unzip -p enwik8.zip enwik8 | dd of=enwik8-8m bs=1M count=8 iflag=fullblock status=none
+          ./miua_prepare_sample enwik8-8m enwik8-8m-leader-preprocessed
           sha256sum enwik8-8m > hashes.txt
       - name: Run the published full predictor and record final probabilities
         run: |
           /usr/bin/time -v -o timing.txt env CMIX_FINAL_TRACE=final-trace.bin \
             ./cmix --save-ppmd-bytes ppmd-bytes.bin \
             --transformer models/6m-q4-fp32.tch \
-            -c dictionary/english.dic enwik8-8m sample.cmix
+            -c dictionary/english.dic enwik8-8m-leader-preprocessed sample.cmix
           sha256sum final-trace.bin ppmd-bytes.bin sample.cmix >> hashes.txt
           wc -c final-trace.bin ppmd-bytes.bin sample.cmix >> hashes.txt
       - uses: actions/upload-artifact@v4
