@@ -1,6 +1,7 @@
 #include <fstream>
 #include <string>
 #include <cstring>
+#include <cstdint>
 
 #include "src/readalike_prepr/misc.h"
 #include "src/readalike_prepr/phda9_preprocess.h"
