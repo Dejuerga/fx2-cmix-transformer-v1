@@ -20,11 +20,12 @@ jobs:
           clang++-17 -O2 -std=c++17 miua_prepare_sample.cpp -o miua_prepare_sample
       - name: Prepare fixed complete-page sample below 8 MiB
         run: |
-          curl -L --fail https://mattmahoney.net/dc/enwik8.zip -o enwik8.zip
+          curl -L --fail \
+            'https://huggingface.co/buckets/agent-collaborations/hutter-prize-main-bucket/resolve/shared_resources/enwik8_10m?download=true' \
+            -o enwik8-10m
           python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("enwik8.zip") as z:
-              raw = z.read("enwik8")
+          with open("enwik8-10m", "rb") as f:
+              raw = f.read()
           limit = 8 * 1024 * 1024
           first = raw.index(b"  <page>")
           end = raw.rfind(b"  </page>", first, limit)
